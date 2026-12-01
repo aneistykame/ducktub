@@ -2,6 +2,18 @@ export interface AppSocket {
 
   readonly channels: {
 
+    readonly 'presence': {
+
+      readonly params: undefined
+
+      readonly channel: typeof import('#channels/presence_channel').default
+
+      readonly handlers: {
+
+      }
+
+    }
+
     readonly 'channels/:channelId': {
 
       readonly params: {
@@ -29,18 +41,6 @@ export interface AppSocket {
       }
 
       readonly channel: typeof import('#channels/user_channel').default
-
-      readonly handlers: {
-
-      }
-
-    }
-
-    readonly 'presence': {
-
-      readonly params: undefined
-
-      readonly channel: typeof import('#channels/presence_channel').default
 
       readonly handlers: {
 
