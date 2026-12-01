@@ -13,6 +13,7 @@ export interface ApiDefinition {
   profile: {
     profile: {
       show: typeof routes['profile.profile.show']
+      updateStatus: typeof routes['profile.profile.update_status']
     }
     session: {
       destroy: typeof routes['profile.session.destroy']

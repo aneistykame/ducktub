@@ -8,7 +8,14 @@ export default class NewAccountController {
     const { firstName, lastName, nickName, email, password } =
       await request.validateUsing(signupValidator)
 
-    const user = await User.create({ firstName, lastName, nickName, email, password })
+    const user = await User.create({
+      firstName,
+      lastName,
+      nickName,
+      email,
+      password,
+      status: 'online',
+    })
 
     return serialize({
       user: UserTransformer.transform(user),

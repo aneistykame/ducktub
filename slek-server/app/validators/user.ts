@@ -26,6 +26,10 @@ export const signupValidator = vine.create({
  * Validator to use before validating user credentials
  * during login ("login" is either the email or the nickname)
  */
+export const statusValidator = vine.create({
+  status: vine.enum(['online', 'dnd', 'offline']),
+})
+
 export const loginValidator = vine.create({
   login: vine.string().trim(),
   password: vine.string(),

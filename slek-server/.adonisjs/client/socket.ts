@@ -34,6 +34,18 @@ export interface AppSocket {
 
     }
 
+    readonly 'presence': {
+
+      readonly params: undefined
+
+      readonly channel: typeof import('#channels/presence_channel').default
+
+      readonly handlers: {
+
+      }
+
+    }
+
   }
 
 }

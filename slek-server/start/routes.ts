@@ -29,6 +29,7 @@ router
     router
       .group(() => {
         router.get('profile', [controllers.Profile, 'show'])
+        router.put('status', [controllers.Profile, 'updateStatus'])
         router.post('logout', [controllers.Session, 'destroy'])
       })
       .prefix('account')

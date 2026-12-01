@@ -7,6 +7,7 @@ export type ScannedRoutes = {
     'auth.new_account.store': { paramsTuple?: []; params?: {} }
     'auth.session.store': { paramsTuple?: []; params?: {} }
     'profile.profile.show': { paramsTuple?: []; params?: {} }
+    'profile.profile.update_status': { paramsTuple?: []; params?: {} }
     'profile.session.destroy': { paramsTuple?: []; params?: {} }
     'channels.store': { paramsTuple?: []; params?: {} }
     'channels.index': { paramsTuple?: []; params?: {} }
@@ -51,6 +52,9 @@ export type ScannedRoutes = {
     'channels.decline': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.simulate': { paramsTuple?: []; params?: {} }
+  }
+  PUT: {
+    'profile.profile.update_status': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

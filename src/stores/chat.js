@@ -31,10 +31,19 @@ const result = (ok, before, channel = null, after = '') => ({
 })
 
 export const useChatStore = defineStore('chat', () => {
-  const users = ref([])
+  const knownUsers = ref([])
+  // ids of users who have the app open right now (from the presence channel)
+  const onlineIds = ref(new Set())
 
   const auth = useAuthStore()
   const me = computed(() => auth.user)
+
+  // Nobody connected -> Drying Off; otherwise the status they picked. I'm always here myself
+  const statusOf = (u) => {
+    if (u.id === me.value?.id) return me.value.status
+    return onlineIds.value.has(u.id) ? u.status : 'offline'
+  }
+  const users = computed(() => knownUsers.value.map((u) => ({ ...u, status: statusOf(u) })))
   const isLoggedIn = computed(() => auth.isAuthenticated)
 
   const channels = ref([])
@@ -108,7 +117,7 @@ export const useChatStore = defineStore('chat', () => {
 
   async function loadUsers() {
     try {
-      users.value = await userService.list()
+      knownUsers.value = await userService.list()
     } catch {
       // keep the users we already know
     }
@@ -136,6 +145,20 @@ export const useChatStore = defineStore('chat', () => {
     const channel = socket.channel(`users/${me.value.id}`)
     channel.listen('invitation:new', () => loadChannels({ keepActive: true }))
     channel.listen('channel:removed', ({ channelId }) => dropChannel(channelId))
+    connecting.then(() => channel.subscribe()).catch(() => {})
+  }
+
+  function subscribePresence() {
+    const channel = socket.channel('presence')
+    channel.here((members) => {
+      onlineIds.value = new Set(members.map((m) => Number(m.id)))
+      if ([...onlineIds.value].some((id) => !knownUsers.value.some((u) => u.id === id))) loadUsers()
+    })
+    channel.listen('status:changed', ({ userId, status }) => {
+      const user = knownUsers.value.find((u) => u.id === userId)
+      if (user) user.status = status
+      if (userId === me.value?.id && me.value.status !== status) applyMyStatus(status)
+    })
     connecting.then(() => channel.subscribe()).catch(() => {})
   }
 
@@ -177,6 +200,7 @@ export const useChatStore = defineStore('chat', () => {
   function connectSocket() {
     connecting = socket.connect().catch((err) => console.warn('Socket connection failed', err))
     subscribeUser()
+    subscribePresence()
     myChannels.value.forEach((c) => subscribe(c.id))
   }
 
@@ -240,7 +264,8 @@ export const useChatStore = defineStore('chat', () => {
         loadChannels()
         connectSocket()
       } else {
-        users.value = []
+        knownUsers.value = []
+        onlineIds.value = new Set()
         channels.value = []
         messages.value = []
         pending.value = []
@@ -418,9 +443,20 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  function setStatus(status) {
+  function applyMyStatus(status) {
     me.value.status = status
     if (status !== 'offline') flushPending()
+  }
+
+  // Shown right away, saved on the server, which tells everyone else
+  async function setStatus(status) {
+    const previous = me.value.status
+    applyMyStatus(status)
+    try {
+      await userService.setStatus(status)
+    } catch {
+      applyMyStatus(previous)
+    }
   }
 
   // The same message can come back twice: in the HTTP response and over the socket

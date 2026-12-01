@@ -201,6 +201,7 @@ export default class ChannelsController {
 
     let action: 'removed' | 'banned' | 'kicked'
     let kicks = 0
+    let newVote = false
 
     if (channel.type === 'private') {
       action = 'removed'
@@ -212,7 +213,8 @@ export default class ChannelsController {
         .from('channel_kicks')
         .where({ channel_id: channel.id, kicked_user_id: target.id, kicked_by_id: user.id })
         .first()
-      if (!counted) {
+      newVote = !counted
+      if (newVote) {
         await db.table('channel_kicks').insert({
           channel_id: channel.id,
           kicked_user_id: target.id,
@@ -241,7 +243,7 @@ export default class ChannelsController {
     })
     const state = await channel.broadcastState()
 
-    return serialize({ action, kicks, state })
+    return serialize({ action, kicks, newVote, state })
   }
 
   async revoke({ params, request, auth, response, serialize }: HttpContext) {
