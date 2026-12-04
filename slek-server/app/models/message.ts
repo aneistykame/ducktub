@@ -23,10 +23,10 @@ export default class Message extends MessageSchema {
   static async post(channel: Channel, authorId: number, content: string) {
     const message = await this.create({ channelId: channel.id, authorId, content });
 
-    const nicks = [...content.matchAll(/@([\w-]+)/g)].map((m) => m[1]);
+    const nicks = [...content.matchAll(/@([\w-]+)/g)].map((m) => m[1].toLowerCase());
     if (nicks.length) {
       const mentioned = await User.query()
-        .whereIn("nick_name", nicks)
+        .whereRaw(`lower(nick_name) in (${nicks.map(() => "?").join(",")})`, nicks)
         .whereIn("id", (q) => q.from("channel_members").select("user_id").where("channel_id", channel.id))
         .select("id");
       await message.related("mentions").sync(mentioned.map((u) => u.id));

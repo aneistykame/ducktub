@@ -25,7 +25,7 @@
         :message="i.m"
         :author="authorOf(i.m)"
         :mine="i.m.authorId === chat.me.id"
-        :mention="i.m.mentions.includes(chat.me.nickName)"
+        :mention="i.m.mentions.includes(chat.me.nickName.toLowerCase())"
         :show-meta="i.first"
         :show-avatar="i.last"
         @open-profile="openProfile"

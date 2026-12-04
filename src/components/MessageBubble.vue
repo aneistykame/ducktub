@@ -72,7 +72,7 @@ const findUser = (nick) => chat.users.find((u) => u.nickName.toLowerCase() === n
 
 const parts = computed(() => {
   return props.message.text
-    .split(/(@\w+)/)
+    .split(/(@[\w-]+)/)
     .filter(Boolean)
     .map((t) => {
       const user = t.startsWith('@') ? findUser(t.slice(1)) : null

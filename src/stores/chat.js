@@ -9,7 +9,7 @@ export const MESSAGES_PAGE = 30
 
 const toTime = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 const nowTime = () => toTime(new Date())
-const mentionsIn = (text) => (text.match(/@\w+/g) || []).map((t) => t.slice(1))
+const mentionsIn = (text) => (text.match(/@[\w-]+/g) || []).map((t) => t.slice(1).toLowerCase())
 
 const messageFromServer = (m) => ({
   id: m.id,
@@ -579,7 +579,7 @@ export const useChatStore = defineStore('chat', () => {
   function shouldNotify(message) {
     if (!me.value || me.value.status !== 'online') return false
     if (message.authorId === me.value.id) return false
-    if (notifyOnlyMentions.value && !message.mentions.includes(me.value.nickName)) return false
+    if (notifyOnlyMentions.value && !message.mentions.includes(me.value.nickName.toLowerCase())) return false
     return true
   }
 
@@ -590,7 +590,7 @@ export const useChatStore = defineStore('chat', () => {
     // someone who registered after we loaded the user list
     if (!users.value.some((u) => u.id === authorId)) loadUsers()
 
-    const mentionsMe = !!me.value && message.mentions.includes(me.value.nickName)
+    const mentionsMe = !!me.value && message.mentions.includes(me.value.nickName.toLowerCase())
     const mine = authorId === me.value?.id
 
     const channel = channels.value.find((c) => c.id === channelId)

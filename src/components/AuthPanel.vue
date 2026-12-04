@@ -179,7 +179,7 @@ const regErrors = computed(() => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'Enter a valid email'
   else if (regTaken.email) errors.email = regTaken.email
 
-  if (regForm.password && regForm.password.length < 6) errors.password = 'Use at least 6 characters'
+  if (regForm.password && regForm.password.length < 8) errors.password = 'Use at least 8 characters'
   return errors
 })
 

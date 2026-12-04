@@ -12,7 +12,12 @@ export default class SessionController {
   async store({ request, auth, serialize }: HttpContext) {
     const { login, password } = await request.validateUsing(loginValidator)
 
-    const user = await User.verifyCredentials(login, password)
+    const found = await User.query()
+      .whereRaw('lower(email) = ?', [login.toLowerCase()])
+      .orWhereRaw('lower(nick_name) = ?', [login.toLowerCase()])
+      .first()
+
+    const user = await User.verifyCredentials(found?.email ?? login, password)
     await auth.use('web').login(user)
 
     return serialize({

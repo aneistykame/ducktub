@@ -3,8 +3,8 @@ import vine from '@vinejs/vine'
 /**
  * Shared rules for email and password.
  */
-const email = () => vine.string().email().maxLength(254)
-const password = () => vine.string().minLength(6).maxLength(32)
+const email = () => vine.string().trim().toLowerCase().email().maxLength(254)
+const password = () => vine.string().minLength(8).maxLength(32)
 
 /**
  * Validator to use when performing self-signup
@@ -17,7 +17,13 @@ export const signupValidator = vine.create({
     .trim()
     .regex(/^[\w-]+$/)
     .maxLength(20)
-    .unique({ table: 'users', column: 'nick_name' }),
+    .unique(async (db, value) => {
+      const row = await db
+        .from('users')
+        .whereRaw('lower(nick_name) = ?', [value.toLowerCase()])
+        .first()
+      return !row
+    }),
   email: email().unique({ table: 'users', column: 'email' }),
   password: password(),
 })

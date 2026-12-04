@@ -1,11 +1,4 @@
 -------------------------------
-Otazka
-    v zozname môže cez používateľské rozhranie kanál vytvoriť, opustiť, a ak je správcom aj zrušiť
-AJ zrusit? Moze odist bez zrusenia?
-
-Ma indikator pisania aj niekto, kto je offline?
-
--------------------------------
 HOTOVO
 1. registrácia, prihlásenie a odhlásenie používateľa
     používateľ má meno a priezvisko, nickName a email
