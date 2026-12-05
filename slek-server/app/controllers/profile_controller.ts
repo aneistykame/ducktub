@@ -1,5 +1,5 @@
 import UserTransformer from '#transformers/user_transformer'
-import { statusValidator } from '#validators/user'
+import { notificationsValidator, statusValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class ProfileController {
@@ -16,6 +16,16 @@ export default class ProfileController {
 
     const { default: socket } = await import('@rlanz/socket/services/main')
     socket.to('presence').emit('status:changed', { userId: user.id, status })
+
+    return serialize(UserTransformer.transform(user))
+  }
+
+  async updateNotifications({ request, auth, serialize }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const { notifyMentionsOnly } = await request.validateUsing(notificationsValidator)
+
+    user.notifyMentionsOnly = notifyMentionsOnly
+    await user.save()
 
     return serialize(UserTransformer.transform(user))
   }

@@ -6,6 +6,10 @@ const MAX_QUEUED = 50
 const TOAST_MS = 6000
 const DRAIN_MS = 800
 
+const IN_APP_MESSAGE_TOASTS = true
+
+const APP_NAME = 'QuackTub'
+
 const queue = ref([])
 const timers = new Map()
 let drain = null
@@ -67,15 +71,15 @@ export function showMessageNotification(author, message, { channel, active, ment
   const text = preview(message.text)
 
   if (AppVisibility.appVisible) {
-    if (active) return
+    if (active || !IN_APP_MESSAGE_TOASTS) return
     pushToast({ author, channel, text, mention: !!mention, onOpen })
     return
   }
 
   if (!('Notification' in window) || Notification.permission !== 'granted') return
 
-  const title = channel ? `${author.nickName} in #${channel.name}` : author.nickName
-  const n = new Notification(title, { body: text })
+  const who = channel ? `${author.nickName} in #${channel.name}` : author.nickName
+  const n = new Notification(`${APP_NAME} · ${who}`, { body: text })
   n.onclick = () => {
     window.focus()
     onOpen?.()
@@ -90,5 +94,7 @@ export function showSystemNotification(lines) {
   }
 
   if (!('Notification' in window) || Notification.permission !== 'granted') return
-  new Notification('Channel update', { body: lines.join('\n') })
+  new Notification(`${APP_NAME} · Channel update`, {
+    body: lines.join('\n'),
+  })
 }

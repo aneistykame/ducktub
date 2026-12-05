@@ -10,6 +10,11 @@ class UserService {
     const response = await api.put('account/status', { status })
     return response.data.data
   }
+
+  async setNotifyMentionsOnly(notifyMentionsOnly) {
+    const response = await api.put('account/notifications', { notifyMentionsOnly })
+    return response.data.data
+  }
 }
 
 export default new UserService()

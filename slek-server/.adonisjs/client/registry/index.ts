@@ -38,6 +38,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"account"],[0,"logout"]],
     types: placeholder as Registry['profile.session.destroy']['types'],
   },
+  'profile.profile.update_notifications': {
+    methods: ["PUT"],
+    pattern: '/api/v1/account/notifications',
+    tokens: [[0,"api"],[0,"v1"],[0,"account"],[0,"notifications"]],
+    types: placeholder as Registry['profile.profile.update_notifications']['types'],
+  },
   'channels.store': {
     methods: ["POST"],
     pattern: '/api/v1/channels',

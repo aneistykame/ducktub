@@ -649,7 +649,16 @@ export const useChatStore = defineStore('chat', () => {
     typingQueue.clear()
   }
 
-  const notifyOnlyMentions = ref(false)
+  const notifyOnlyMentions = computed({
+    get: () => !!me.value?.notifyMentionsOnly,
+    set: (value) => {
+      const previous = me.value.notifyMentionsOnly
+      me.value.notifyMentionsOnly = value
+      userService.setNotifyMentionsOnly(value).catch(() => {
+        me.value.notifyMentionsOnly = previous
+      })
+    },
+  })
 
   function shouldNotify(message) {
     if (!me.value || me.value.status !== 'online') return false

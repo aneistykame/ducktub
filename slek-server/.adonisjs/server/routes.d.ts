@@ -9,6 +9,7 @@ export type ScannedRoutes = {
     'profile.profile.show': { paramsTuple?: []; params?: {} }
     'profile.profile.update_status': { paramsTuple?: []; params?: {} }
     'profile.session.destroy': { paramsTuple?: []; params?: {} }
+    'profile.profile.update_notifications': { paramsTuple?: []; params?: {} }
     'channels.store': { paramsTuple?: []; params?: {} }
     'channels.index': { paramsTuple?: []; params?: {} }
     'channels.discover': { paramsTuple?: []; params?: {} }
@@ -56,6 +57,7 @@ export type ScannedRoutes = {
   }
   PUT: {
     'profile.profile.update_status': { paramsTuple?: []; params?: {} }
+    'profile.profile.update_notifications': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'channels.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -18,14 +18,7 @@ export const joinChannelValidator = vine.create({
     .string()
     .trim()
     .regex(/^[\w-]+$/)
-    .maxLength(30)
-    .unique(async (db, value) => {
-      const row = await db
-        .from('channels')
-        .whereRaw('lower(name) = ?', [value.toLowerCase()])
-        .first()
-      return !row
-    }),
+    .maxLength(30),
   type: vine.enum(['public', 'private']).optional(),
 })
 

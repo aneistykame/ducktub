@@ -31,6 +31,7 @@ router
         router.get('profile', [controllers.Profile, 'show'])
         router.put('status', [controllers.Profile, 'updateStatus'])
         router.post('logout', [controllers.Session, 'destroy'])
+        router.put('notifications', [controllers.Profile, 'updateNotifications'])
       })
       .prefix('account')
       .as('profile')
