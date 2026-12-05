@@ -11,6 +11,11 @@ const KICKS_TO_BAN = 3
 
 const errors = (message: string) => ({ errors: [{ message }] })
 
+const findChannel = async (id: string | number) => {
+  await Channel.deleteExpired()
+  return Channel.find(id)
+}
+
 const findByNick = (nickName: string) =>
   User.query().whereRaw('lower(nick_name) = ?', [nickName.toLowerCase()]).first()
 
@@ -129,7 +134,8 @@ export default class ChannelsController {
 
   async invite({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
     const { nickName } = await request.validateUsing(nickNameValidator)
     const isAdmin = channel.adminId === user.id
 
@@ -175,7 +181,8 @@ export default class ChannelsController {
 
   async kick({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
     const { nickName } = await request.validateUsing(nickNameValidator)
     const isAdmin = channel.adminId === user.id
 
@@ -250,7 +257,8 @@ export default class ChannelsController {
 
   async revoke({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
     const { nickName } = await request.validateUsing(nickNameValidator)
 
     if (channel.adminId !== user.id) {
@@ -288,7 +296,8 @@ export default class ChannelsController {
    */
   async leave({ params, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
 
     if (!(await channel.hasMember(user.id))) {
       return response.forbidden(errors('You are not a member of this channel'))
@@ -315,7 +324,8 @@ export default class ChannelsController {
    */
   async accept({ params, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
 
     if (!(await channel.isInvited(user.id))) {
       return response.forbidden(errors('You are not invited to this channel'))
@@ -337,7 +347,8 @@ export default class ChannelsController {
    */
   async decline({ params, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
 
     if (!(await channel.isInvited(user.id))) {
       return response.forbidden(errors('You are not invited to this channel'))
@@ -351,7 +362,8 @@ export default class ChannelsController {
 
   async update({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await findChannel(params.id)
+    if (!channel) return response.notFound(errors('This channel expired or was deleted'))
 
     if (channel.adminId !== user.id) {
       return response.forbidden(errors('Only the admin can edit this channel'))

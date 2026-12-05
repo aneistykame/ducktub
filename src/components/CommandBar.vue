@@ -5,6 +5,7 @@
         ref="inputEl"
         v-model="text"
         rows="1"
+        maxlength="2000"
         placeholder="Say quack or type /join, /invite, /list..."
         @input="resize"
         @keydown.enter.exact="onEnter"
@@ -13,6 +14,9 @@
         <q-icon name="send" />
       </button>
     </div>
+    <div v-if="text.length >= WARN_AT" class="counter" :class="{ full: text.length >= MAX }">
+      {{ text.length }} / {{ MAX }}<span v-if="text.length >= MAX"> · message limit reached</span>
+    </div>
   </div>
 </template>
 
@@ -20,6 +24,9 @@
 import { ref, nextTick, watch } from 'vue'
 
 const emit = defineEmits(['submit', 'typing'])
+
+const MAX = 2000
+const WARN_AT = 1900
 
 const text = ref('')
 const inputEl = ref(null)
@@ -89,5 +96,17 @@ function send() {
   background: $primary;
   color: $text-dark;
   cursor: pointer;
+}
+.counter {
+  padding: 4px 20px 0;
+  font-size: 12px;
+  text-align: right;
+  color: $text-light;
+  opacity: 0.7;
+}
+
+.counter.full {
+  color: $negative;
+  opacity: 1;
 }
 </style>

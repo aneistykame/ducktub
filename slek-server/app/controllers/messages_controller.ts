@@ -12,7 +12,11 @@ export default class MessagesController {
    */
   async index({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    await Channel.deleteExpired()
+    const channel = await Channel.find(params.id)
+    if (!channel) {
+      return response.notFound({ errors: [{ message: 'This channel expired or was deleted' }] })
+    }
 
     if (!(await channel.hasMember(user.id))) {
       return response.forbidden({ errors: [{ message: 'You are not a member of this channel' }] })
@@ -35,7 +39,11 @@ export default class MessagesController {
 
   async store({ params, request, auth, response, serialize }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    await Channel.deleteExpired()
+    const channel = await Channel.find(params.id)
+    if (!channel) {
+      return response.notFound({ errors: [{ message: 'This channel expired or was deleted' }] })
+    }
 
     if (!(await channel.hasMember(user.id))) {
       return response.forbidden({ errors: [{ message: 'You are not a member of this channel' }] })

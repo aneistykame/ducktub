@@ -13,6 +13,9 @@ export type ChannelState = {
   kickedBy: Record<number, number[]>;
 };
 
+const EXPIRY_UNIT = 'days'
+const EXPIRY_AMOUNT = 30
+
 export default class Channel extends ChannelSchema {
   @belongsTo(() => User, { foreignKey: "adminId" })
   declare admin: BelongsTo<typeof User>;
@@ -133,8 +136,24 @@ export default class Channel extends ChannelSchema {
     socket.to(`users/${userId}`).emit(event, data)
   }
 
-  static async deleteExpired(days = 30) {
-    const limit = DateTime.now().minus({ days }).toSQL({ includeOffset: false })!
-    await this.query().where('last_activity_at', '<', limit).delete()
+  static async deleteExpired() {
+    const limit = DateTime.now()
+      .minus({ [EXPIRY_UNIT]: EXPIRY_AMOUNT })
+      .toSQL({ includeOffset: false })!
+    const expired = await this.query().where('last_activity_at', '<', limit)
+
+    for (const channel of expired) {
+      const { memberIds, invitedIds } = await channel.state()
+      await channel.delete()
+      await Promise.all(
+        [...memberIds, ...invitedIds].map((id) =>
+          this.notifyUser(id, 'channel:removed', {
+            channelId: channel.id,
+            reason: 'expired',
+            inactiveFor: `${EXPIRY_AMOUNT} ${EXPIRY_UNIT}`,
+          })
+        )
+      )
+    }
   }
 }

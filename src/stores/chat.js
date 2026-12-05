@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import { showMessageNotification } from '../utils/notifications'
+import { showMessageNotification, showSystemNotification } from '../utils/notifications'
 import { useAuthStore } from './auth'
 import { channelService, messageService, userService, socket, channelName } from '@/services'
 export const KICKS_TO_BAN = 3
@@ -96,8 +96,14 @@ export const useChatStore = defineStore('chat', () => {
         ...page.messages.map(messageFromServer),
       ]
       hasMoreById.value[channelId] = page.hasMore
-    } catch {
+    } catch (err) {
       loadedChannelIds.delete(channelId)
+      if (err.response?.status === 404) {
+        const name = channels.value.find((c) => c.id === channelId)?.name
+        dropChannel(channelId)
+        await loadChannels({ keepActive: true })
+        if (name) queueNotice('expired', name)
+      }
     }
   }
 
@@ -145,7 +151,7 @@ export const useChatStore = defineStore('chat', () => {
   function subscribeUser() {
     const channel = socket.channel(`users/${me.value.id}`)
     channel.listen('invitation:new', () => loadChannels({ keepActive: true }))
-    channel.listen('channel:removed', ({ channelId }) => dropChannel(channelId))
+    channel.listen('channel:removed', onChannelRemoved)
     connecting.then(() => channel.subscribe()).catch(() => {})
   }
 
@@ -180,6 +186,48 @@ export const useChatStore = defineStore('chat', () => {
     const i = channels.value.findIndex((x) => x.id === fresh.id)
     if (i === -1) channels.value.unshift(fresh)
     else channels.value[i] = { ...channels.value[i], ...fresh, unread: channels.value[i].unread }
+  }
+
+  let pendingNotices = []
+  let noticeTimer = null
+
+  const NOTICE_TEXT = {
+    expired: (names, inactiveFor) =>
+      inactiveFor
+        ? `Expired after ${inactiveFor} without messages: ${names}`
+        : `Expired due to inactivity: ${names}`,
+    deleted: (names) => `Closed by their admin: ${names}`,
+    kicked: (names) => `You were kicked from ${names}`,
+    banned: (names) => `You were banned from ${names}`,
+    revoked: (names) => `You were removed from ${names}`,
+  }
+
+  function queueNotice(reason, name, inactiveFor) {
+    pendingNotices.push({ reason, name, inactiveFor })
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(flushNotices, 300)
+  }
+
+  function flushNotices() {
+    const byReason = {}
+    for (const { reason, name, inactiveFor } of pendingNotices) {
+      const group = (byReason[reason] ??= { names: [], inactiveFor })
+      group.names.push(`#${name}`)
+    }
+    pendingNotices = []
+
+    if (me.value?.status !== 'online') return
+
+    const lines = Object.entries(byReason).map(([reason, { names, inactiveFor }]) =>
+      (NOTICE_TEXT[reason] ?? ((n) => `No longer available: ${n}`))(names.join(', '), inactiveFor),
+    )
+    showSystemNotification(lines)
+  }
+
+  function onChannelRemoved({ channelId, reason, inactiveFor }) {
+    const removed = channels.value.find((c) => c.id === channelId)
+    dropChannel(channelId)
+    if (removed) queueNotice(reason, removed.name, inactiveFor)
   }
 
   function dropChannel(channelId) {
@@ -329,6 +377,7 @@ export const useChatStore = defineStore('chat', () => {
     try {
       const joined = await channelService.accept(channel.id)
       upsertChannel({ ...joined, lastActivityAt: new Date().toISOString() })
+      setActive(joined.id)
     } catch {
       // the invitation is no longer valid
       dropChannel(channel.id)
@@ -482,6 +531,12 @@ export const useChatStore = defineStore('chat', () => {
       channel.lastActivity = Date.now()
       return result(true, 'Sent')
     } catch (err) {
+      if (err.response?.status === 404) {
+        const name = channel.name
+        dropChannel(channel.id)
+        await loadChannels({ keepActive: true })
+        return result(false, 'Not sent. Channel ', name, ' expired or was deleted')
+      }
       return result(false, errorOf(err, 'Your quack didn’t reach the tub. Try again'))
     }
   }

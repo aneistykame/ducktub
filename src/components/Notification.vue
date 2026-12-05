@@ -4,19 +4,26 @@
       v-for="t in toasts"
       :key="t.id"
       class="toast"
-      :class="{ mention: t.mention }"
+      :class="{ mention: t.mention, system: t.system }"
       role="button"
       tabindex="0"
       @click="open(t)"
       @keyup.enter="open(t)"
     >
-      <UserAvatar :user="t.author" />
+      <q-icon v-if="t.system" name="info" size="28px" />
+      <UserAvatar v-else :user="t.author" />
       <div class="body">
-        <div class="head">
-          {{ t.author.nickName }}
-          <span v-if="t.channel" class="in">in #{{ t.channel.name }} </span>
-        </div>
-        <div class="text">{{ t.text }}</div>
+        <template v-if="t.system">
+          <div class="head">{{ t.title }}</div>
+          <div v-for="line in t.lines" :key="line" class="text">{{ line }}</div>
+        </template>
+        <template v-else>
+          <div class="head">
+            {{ t.author.nickName }}
+            <span v-if="t.channel" class="in">in #{{ t.channel.name }} </span>
+          </div>
+          <div class="text">{{ t.text }}</div>
+        </template>
       </div>
       <q-btn
         flat
@@ -71,6 +78,15 @@ function open(t) {
 .toast.mention {
   background: $secondary;
   color: $dark;
+}
+
+.toast.system {
+  background: #9FB6BD;
+  color: $dark;
+}
+
+.toast.system:focus-visible {
+  outline-color: $text-light;
 }
 
 .toast:focus-visible {

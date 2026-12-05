@@ -82,3 +82,13 @@ export function showMessageNotification(author, message, { channel, active, ment
     n.close()
   }
 }
+
+export function showSystemNotification(lines) {
+  if (AppVisibility.appVisible) {
+    pushToast({ system: true, title: 'Channel update', lines })
+    return
+  }
+
+  if (!('Notification' in window) || Notification.permission !== 'granted') return
+  new Notification('Channel update', { body: lines.join('\n') })
+}
