@@ -110,6 +110,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"channels"],[1,"id"],[0,"messages"]],
     types: placeholder as Registry['messages.store']['types'],
   },
+  'channels.update': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/channels/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"channels"],[1,"id"]],
+    types: placeholder as Registry['channels.update']['types'],
+  },
   'users.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/users',

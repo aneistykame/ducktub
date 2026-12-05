@@ -121,6 +121,13 @@ export default class Channel extends ChannelSchema {
     return state
   }
 
+  async broadcastUpdate(this: Channel) {
+    const { default: socket } = await import('@rlanz/socket/services/main')
+    socket
+      .to(`channels/${this.id}`)
+      .emit('channel:updated', { channelId: this.id, name: this.name, type: this.type })
+  }
+
   static async notifyUser(userId: number, event: string, data: Record<string, unknown>) {
     const { default: socket } = await import('@rlanz/socket/services/main')
     socket.to(`users/${userId}`).emit(event, data)

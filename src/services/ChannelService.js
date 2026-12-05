@@ -51,6 +51,11 @@ class ChannelService {
     const response = await api.post(`channels/${id}/revoke`, { nickName })
     return response.data.data
   }
+
+  async update(id, { name, type }) {
+    const response = await api.patch(`channels/${id}`, { name, type })
+    return response.data.data.channel
+  }
 }
 
 export default new ChannelService()

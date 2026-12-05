@@ -75,7 +75,6 @@ export const useChatStore = defineStore('chat', () => {
   const activeIsPublic = computed(() => activeChannel.value?.type === 'public')
   const activeIsAdmin = computed(() => !!me.value && activeChannel.value?.adminId === me.value.id)
   const canInviteToActive = computed(() => activeIsPublic.value || activeIsAdmin.value)
-
   function setActive(id) {
     activeId.value = id
     const channel = channels.value.find((c) => c.id === id)
@@ -131,6 +130,7 @@ export const useChatStore = defineStore('chat', () => {
     if (subscriptions.has(channelId)) return
     const channel = socket.channel(channelName(channelId))
     subscriptions.set(channelId, channel)
+    channel.listen('channel:updated', applyUpdate)
     channel.listen('message:new', (payload) => receiveMessage(messageFromServer(payload)))
     channel.listen('channel:state', applyState)
     channel.listen('typing:update', receiveTyping)
@@ -168,6 +168,11 @@ export const useChatStore = defineStore('chat', () => {
     if (!channel) return
     Object.assign(channel, { memberIds, invitedIds, bannedIds, kickedBy })
     if (memberIds.some((id) => !users.value.some((u) => u.id === id))) loadUsers()
+  }
+
+  function applyUpdate({ channelId, name, type }) {
+    const channel = channels.value.find((c) => c.id === channelId)
+    if (channel) Object.assign(channel, { name, type })
   }
 
   function upsertChannel(c) {
@@ -281,17 +286,17 @@ export const useChatStore = defineStore('chat', () => {
     { immediate: true },
   )
 
-  function updateChannel(channel, { name, type }) {
+  async function updateChannel(channel, { name, type }) {
     if (channel.adminId !== me.value.id) return result(false, 'Only the admin can edit this channel')
 
-    const taken = channels.value.some(
-      (c) => c.id !== channel.id && c.name.toLowerCase() === name.toLowerCase(),
-    )
-    if (taken) return result(false, 'Name is already taken')
-
-    channel.name = name
-    channel.type = type
-    return result(true, 'Saved ', name)
+    try {
+      const updated = await channelService.update(channel.id, { name, type })
+      channel.name = updated.name
+      channel.type = updated.type
+      return result(true, 'Saved ', updated.name)
+    } catch (err) {
+      return result(false, errorOf(err, 'Could not save the channel'))
+    }
   }
 
   async function createChannel({ name, type }) {

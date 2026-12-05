@@ -1,6 +1,6 @@
 import Channel from '#models/channel'
 import User from '#models/user'
-import { createChannelValidator, joinChannelValidator, nickNameValidator } from '#validators/channel'
+import { createChannelValidator, joinChannelValidator, nickNameValidator, updateChannelValidator } from '#validators/channel'
 import type { HttpContext } from '@adonisjs/core/http'
 import ChannelTransformer from '#transformers/channel_transformer'
 import db from '@adonisjs/lucid/services/db'
@@ -347,5 +347,30 @@ export default class ChannelsController {
     await channel.broadcastState()
 
     return serialize({ declined: true })
+  }
+
+  async update({ params, request, auth, response, serialize }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const channel = await Channel.findOrFail(params.id)
+
+    if (channel.adminId !== user.id) {
+      return response.forbidden(errors('Only the admin can edit this channel'))
+    }
+
+    const { name, type } = await request.validateUsing(updateChannelValidator)
+
+    const taken = await Channel.query()
+      .whereRaw('lower(name) = ?', [name.toLowerCase()])
+      .whereNot('id', channel.id)
+      .first()
+    if (taken) return response.unprocessableEntity(errors('Name is already taken'))
+
+    channel.merge({ name, type })
+    await channel.save()
+    await channel.broadcastUpdate()
+
+    return serialize({
+      channel: ChannelTransformer.transform(await channel.withState()),
+    })
   }
 }

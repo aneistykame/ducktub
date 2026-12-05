@@ -77,7 +77,7 @@
       v-model="editOpen"
       :channel="editing"
       :existing-names="existingNames"
-      @save="(data) => showFeedback(chat.updateChannel(editing, data))"
+      @save="async (data) => showFeedback(await chat.updateChannel(editing, data))"
     />
 
     <LeaveChannelDialog v-model="leaveOpen" :channel="leaving" @left="showFeedback" />

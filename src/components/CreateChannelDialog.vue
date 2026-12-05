@@ -1,5 +1,5 @@
 <template>
-  <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
+  <q-dialog no-refocus :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
     <q-card class="dialog">
       <header class="dialog-header">
         <span>{{ channel ? 'Edit channel' : 'Create channel' }}</span>

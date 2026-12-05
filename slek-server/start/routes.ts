@@ -50,6 +50,7 @@ router
         router.post('/:id/decline', [controllers.Channels, 'decline'])
         router.get('/:id/messages', [controllers.Messages, 'index'])
         router.post('/:id/messages', [controllers.Messages, 'store'])
+        router.patch('/:id', [controllers.Channels, 'update'])
       })
       .prefix('channels')
       .use(middleware.auth())

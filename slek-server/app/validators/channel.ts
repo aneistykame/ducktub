@@ -17,9 +17,15 @@ export const joinChannelValidator = vine.create({
   name: vine
     .string()
     .trim()
-    .regex(/^#?[\w-]+$/)
-    .maxLength(31)
-    .transform((name) => name.replace(/^#/, '')),
+    .regex(/^[\w-]+$/)
+    .maxLength(30)
+    .unique(async (db, value) => {
+      const row = await db
+        .from('channels')
+        .whereRaw('lower(name) = ?', [value.toLowerCase()])
+        .first()
+      return !row
+    }),
   type: vine.enum(['public', 'private']).optional(),
 })
 
@@ -32,4 +38,9 @@ export const nickNameValidator = vine.create({
     .trim()
     .minLength(1)
     .transform((nick) => nick.replace(/^@/, '')),
+})
+
+export const updateChannelValidator = vine.create({
+  name: vine.string().trim().regex(/^[\w-]+$/).maxLength(30),
+  type: vine.enum(['public', 'private']),
 })

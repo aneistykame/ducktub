@@ -30,6 +30,7 @@ export interface ApiDefinition {
     leave: typeof routes['channels.leave']
     accept: typeof routes['channels.accept']
     decline: typeof routes['channels.decline']
+    update: typeof routes['channels.update']
   }
   messages: {
     index: typeof routes['messages.index']
