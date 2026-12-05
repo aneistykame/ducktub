@@ -516,8 +516,25 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function applyMyStatus(status) {
+    const wasOffline = me.value.status === 'offline'
     me.value.status = status
-    if (status !== 'offline') flushPending()
+    if (status === 'offline') return
+    flushPending()
+    if (wasOffline) refreshOpenChannels()
+  }
+
+  async function refreshOpenChannels() {
+    try {
+      await loadChannels({ keepActive: true })
+      for (const channelId of [...loadedChannelIds]) {
+        const page = await messageService.list(channelId, { limit: MESSAGES_PAGE })
+        page.messages
+          .map(messageFromServer)
+          .forEach((message) => deliverMessage(message, { notify: false }))
+      }
+    } catch {
+      return
+    }
   }
 
   // Shown right away, saved on the server, which tells everyone else
@@ -566,6 +583,7 @@ export const useChatStore = defineStore('chat', () => {
   let typingSentAt = 0
 
   const activeTyping = computed(() => {
+    if (me.value?.status === 'offline') return []
     const memberIds = activeChannel.value?.memberIds ?? []
     return (typingByChannel.value[activeId.value] ?? [])
       .filter((t) => memberIds.includes(t.userId))
@@ -629,7 +647,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function sendTyping(channelId, draft) {
-    if (!channelId || !connecting) return
+    if (!channelId || !connecting || me.value?.status === 'offline') return
 
     typingQueue.set(channelId, draft)
     if (typingFlushTimer) return
