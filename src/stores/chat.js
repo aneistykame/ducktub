@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { showMessageNotification, showSystemNotification } from '../utils/notifications'
 import { useAuthStore } from './auth'
-import { channelService, messageService, userService, socket, channelName } from '@/services'
+import { channelService, messageService, userService, socket, socketHooks, channelName } from '@/services'
 export const KICKS_TO_BAN = 3
 export const CHANNEL_NAME_MAX = 30
 export const MESSAGES_PAGE = 30
@@ -266,6 +266,21 @@ export const useChatStore = defineStore('chat', () => {
     resetTyping()
     socket.disconnect()
   }
+
+  // After the connection comes back, catch up on what was missed meanwhile
+  async function resync() {
+    if (!me.value || me.value.status === 'offline') return
+    try {
+      await loadChannels({ keepActive: true })
+
+      for (const channelId of [...loadedChannelIds]) {
+        const page = await messageService.list(channelId, { limit: MESSAGES_PAGE })
+        page.messages.map(messageFromServer).forEach(addMessage)
+      }
+    } catch {
+    }
+  }
+  socketHooks.onReconnected = resync
 
   function openFirstChannel() {
     const first = myChannels.value[0]

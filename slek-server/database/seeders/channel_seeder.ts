@@ -73,6 +73,9 @@ const PHRASES = [
   "Splashing into the weekend!",
 ];
 
+const GENERATED_COUNT: Record<number, number> = { 1: 1000 };
+const DEFAULT_GENERATED = 100;
+
 const pick = <T>(arr: readonly T[]): T =>
   arr[Math.floor(Math.random() * arr.length)];
 
@@ -119,7 +122,6 @@ export default class extends BaseSeeder {
       return { channelId, authorId, text, at: today.set({ hour: h, minute: m }) };
     });
 
-    // the generated ones are from yesterday
     for (const [channelId, memberIds] of [
       [1, [1, 2, 3, 4, 5]],
       [2, [1, 2, 3, 6]],
@@ -127,11 +129,13 @@ export default class extends BaseSeeder {
       [4, [1, 8, 6]],
     ] as const) {
       let author = pick(memberIds);
-      for (let i = 0; i < 100; i++) {
+      const count = GENERATED_COUNT[channelId] ?? DEFAULT_GENERATED;
+      const start = today.minus({ minutes: count * 5 });
+      for (let i = 0; i < count; i++) {
         if (Math.random() < 0.45) author = pick(memberIds);
         let text = pick(PHRASES);
         if (Math.random() < 0.1) text = `@${nickById.get(pick(memberIds))} ${text}`;
-        const at = today.minus({ days: 1 }).plus({ minutes: i * 5 });
+        const at = start.plus({ minutes: i * 5 });
         rows.push({ channelId, authorId: author, text, at });
       }
     }

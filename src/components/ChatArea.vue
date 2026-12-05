@@ -14,22 +14,31 @@
       />
     </header>
 
-    <div ref="messagesEl" class="messages" @scroll.passive="onScroll">
-      <div v-if="loading" class="row justify-center q-my-md">
-        <q-spinner color="secondary" size="28px" />
+    <div class="messages-wrap">
+      <div ref="messagesEl" class="messages" @scroll.passive="onScroll">
+        <div v-if="loading" class="row justify-center q-my-md">
+          <q-spinner color="secondary" size="28px" />
+        </div>
+
+        <MessageBubble
+          v-for="i in items"
+          :key="i.m.id"
+          :message="i.m"
+          :author="authorOf(i.m)"
+          :mine="i.m.authorId === chat.me.id"
+          :mention="i.m.mentions.includes(chat.me.nickName.toLowerCase())"
+          :show-meta="i.first"
+          :show-avatar="i.last"
+          @open-profile="openProfile"
+        />
       </div>
 
-      <MessageBubble
-        v-for="i in items"
-        :key="i.m.id"
-        :message="i.m"
-        :author="authorOf(i.m)"
-        :mine="i.m.authorId === chat.me.id"
-        :mention="i.m.mentions.includes(chat.me.nickName.toLowerCase())"
-        :show-meta="i.first"
-        :show-avatar="i.last"
-        @open-profile="openProfile"
-      />
+      <Transition name="jump">
+        <button v-if="awayFromPresent" type="button" class="jump" @click="jumpToPresent">
+          <q-icon name="south" size="18px" />
+          Paddle back to the newest quack
+        </button>
+      </Transition>
     </div>
 
     <TypingIndicator v-if="typers.length" :typers="typers" :channel-id="chat.activeId" />
@@ -108,6 +117,22 @@ const TOP_OFFSET = 100
 const BOTTOM_OFFSET = 150
 const loading = ref(false)
 
+// Far from the newest message: offer a way back
+const JUMP_SCREENS = 2
+const awayFromPresent = ref(false)
+
+function updateJump() {
+  const el = messagesEl.value
+  const distance = el ? el.scrollHeight - el.scrollTop - el.clientHeight : 0
+  awayFromPresent.value = !!el && distance > el.clientHeight * JUMP_SCREENS
+}
+
+function jumpToPresent() {
+  const el = messagesEl.value
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+}
+
 const items = computed(() =>
   channelMessages.value.map((m, i, arr) => ({
     m,
@@ -118,6 +143,7 @@ const items = computed(() =>
 
 // Near the top: fetch the previous page from the server and keep the view where it was
 async function onScroll() {
+  updateJump()
   const el = messagesEl.value
   if (!el || loading.value || !chat.activeHasMore) return
   if (el.scrollTop > TOP_OFFSET) return
@@ -239,13 +265,54 @@ watch(
   margin-left: auto;
 }
 
-.messages {
+.messages-wrap {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+
+.messages {
+  height: 100%;
   overflow-y: auto;
   padding: 8px 24px 16px;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+.jump {
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: $secondary;
+  color: $dark;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.jump:focus-visible {
+  outline: 2px solid $text-light;
+  outline-offset: 2px;
+}
+
+.jump-enter-active,
+.jump-leave-active {
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.jump-enter-from,
+.jump-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
 .simulate {
