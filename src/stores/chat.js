@@ -200,6 +200,7 @@ export const useChatStore = defineStore('chat', () => {
     kicked: (names) => `You were kicked from ${names}`,
     banned: (names) => `You were banned from ${names}`,
     revoked: (names) => `You were removed from ${names}`,
+    uninvited: (names) => `Invitation cancelled: ${names}`,
   }
 
   function queueNotice(reason, name, inactiveFor) {

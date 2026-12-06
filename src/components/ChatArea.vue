@@ -51,7 +51,7 @@
 
     <LeaveChannelDialog v-model="leaveOpen" :channel="leaveTarget" @left="show" />
 
-    <div v-if="isDev" class="simulate">
+    <div v-if="showSimulate" class="simulate">
       <q-btn flat no-caps label="Simulate message" @click="simulate(false)" />
       <q-btn flat no-caps label="Simulate mention" @click="simulate(true)" />
     </div>
@@ -181,7 +181,8 @@ async function onSubmit(text) {
   if (!res.ok) show(res)
 }
 
-const isDev = import.meta.env.DEV
+const SIMULATE_ENABLED = true
+const showSimulate = import.meta.env.DEV && SIMULATE_ENABLED
 
 // Waits a moment so you can switch to another tub or window and see the notification
 function simulate(withMention) {

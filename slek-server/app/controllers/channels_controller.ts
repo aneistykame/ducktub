@@ -108,6 +108,12 @@ export default class ChannelsController {
       })
     }
 
+    if (type === 'private' && channel.type === 'public') {
+      return response.conflict(
+        errors(`#${channel.name} already exists and is public. Join it with /join ${channel.name}, or pick another name for your private channel`)
+      )
+    }
+
     if (await channel.hasMember(user.id)) {
       return serialize({
         status: 'already',
@@ -151,7 +157,7 @@ export default class ChannelsController {
       return response.conflict(errors(`@${target.nickName} is already in this tub`))
     }
     if (channel.type === 'private' && !isAdmin) {
-      return response.forbidden(errors('Only the admin can invite people to this private channel'))
+      return response.forbidden(errors('Only the admin can invite people to the private channel'))
     }
 
     const wasBanned = await channel.isBanned(target.id)
@@ -161,6 +167,13 @@ export default class ChannelsController {
       )
     }
     if (wasBanned) await channel.unban(target.id)
+
+    if (isAdmin) {
+      await db
+        .from('channel_kicks')
+        .where({ channel_id: channel.id, kicked_user_id: target.id })
+        .delete()
+    }
 
     if (await channel.isInvited(target.id)) {
       if (!wasBanned) return response.conflict(errors(`@${target.nickName} is already invited`))
@@ -202,7 +215,7 @@ export default class ChannelsController {
       return response.forbidden(errors('Nobody can kick the admin'))
     }
     if (channel.type === 'private' && !isAdmin) {
-      return response.forbidden(errors('Only the admin can remove people from this private channel'))
+      return response.forbidden(errors('Only the admin can remove people from the private channel'))
     }
 
     await channel.related('members').detach([target.id])
@@ -284,7 +297,11 @@ export default class ChannelsController {
       )
     }
 
-    await Channel.notifyUser(target.id, 'channel:removed', { channelId: channel.id, reason: 'revoked' })
+    await Channel.notifyUser(target.id, 'channel:removed', {
+      channelId: channel.id,
+      reason: action === 'uninvited' ? 'uninvited' : 'revoked',
+    })
+
     const state = await channel.broadcastState()
     await disconnectUser(target.id)
 

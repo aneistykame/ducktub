@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { AppVisibility } from 'quasar'
+import logo from '../assets/logo.png'
 
 const MAX_VISIBLE = 3
 const MAX_QUEUED = 50
@@ -76,7 +77,7 @@ export function askPermissionOnFirstInteraction() {
   window.addEventListener('keydown', ask)
 }
 
-const ICON = 'icons/icon-128x128.png'
+const ICON = logo
 
 // new Notification() works in desktop browsers and installed PWAs, but some browsers
 // (Android, some PWA windows) only allow notifications through the service worker

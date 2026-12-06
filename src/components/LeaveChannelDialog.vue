@@ -53,8 +53,9 @@ function close() {
 }
 
 async function confirm() {
-  const result = await chat.leaveChannel(props.channel)
+  const channel = props.channel
   close()
+  const result = await chat.leaveChannel(channel)
   emit('left', result)
 }
 </script>
