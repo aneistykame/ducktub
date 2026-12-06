@@ -63,6 +63,40 @@ export async function requestNotificationPermission() {
   return Notification.permission === 'granted'
 }
 
+// Permission is stored per browser and per origin, and Edge/Firefox only show the
+// prompt from a user action, so ask on the first click or key press in the chat
+export function askPermissionOnFirstInteraction() {
+  if (!('Notification' in window) || Notification.permission !== 'default') return
+  const ask = () => {
+    window.removeEventListener('pointerdown', ask)
+    window.removeEventListener('keydown', ask)
+    requestNotificationPermission()
+  }
+  window.addEventListener('pointerdown', ask)
+  window.addEventListener('keydown', ask)
+}
+
+const ICON = 'icons/icon-128x128.png'
+
+// new Notification() works in desktop browsers and installed PWAs, but some browsers
+// (Android, some PWA windows) only allow notifications through the service worker
+function showSystem(title, body, onOpen) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return
+
+  try {
+    const n = new Notification(title, { body, icon: ICON })
+    n.onclick = () => {
+      window.focus()
+      onOpen?.()
+      n.close()
+    }
+  } catch {
+    navigator.serviceWorker?.ready
+      .then((registration) => registration.showNotification(title, { body, icon: ICON }))
+      .catch(() => {})
+  }
+}
+
 function preview(text) {
   return text.length > 120 ? text.slice(0, 120) + '…' : text
 }
@@ -76,15 +110,8 @@ export function showMessageNotification(author, message, { channel, active, ment
     return
   }
 
-  if (!('Notification' in window) || Notification.permission !== 'granted') return
-
   const who = channel ? `${author.nickName} in #${channel.name}` : author.nickName
-  const n = new Notification(`${APP_NAME} · ${who}`, { body: text })
-  n.onclick = () => {
-    window.focus()
-    onOpen?.()
-    n.close()
-  }
+  showSystem(`${APP_NAME} · ${who}`, text, onOpen)
 }
 
 export function showSystemNotification(lines) {
@@ -93,8 +120,5 @@ export function showSystemNotification(lines) {
     return
   }
 
-  if (!('Notification' in window) || Notification.permission !== 'granted') return
-  new Notification(`${APP_NAME} · Channel update`, {
-    body: lines.join('\n'),
-  })
+  showSystem(`${APP_NAME} · Channel update`, lines.join('\n'))
 }

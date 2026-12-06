@@ -38,8 +38,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
+import { askPermissionOnFirstInteraction } from '../utils/notifications'
 import MembersPanel from '../components/MembersPanel.vue'
 import ChatArea from '../components/ChatArea.vue'
 import CommandBar from '../components/CommandBar.vue'
@@ -49,6 +50,8 @@ import { useChatStore } from '../stores/chat'
 
 const $q = useQuasar()
 const chat = useChatStore()
+
+onMounted(askPermissionOnFirstInteraction)
 
 const { feedback, run, say, showMembers } = useCommands()
 
